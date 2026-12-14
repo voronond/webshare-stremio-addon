@@ -144,7 +144,7 @@ test.each(["tt123", "tmdb:123"])(
       .expect(200);
     expect(searchStreams).toHaveBeenCalledWith(info, "token", {
       preferredLanguage: "SK",
-      maxResolution: "720p",
+      maxResolution: 720,
       maxFileSizeGb: 2,
     });
   },
@@ -172,7 +172,7 @@ test("normalizes malformed preferences in an old or externally edited installati
   await request(app).get(`/${config}/stream/movie/tt123.json`).expect(200);
   expect(searchStreams).toHaveBeenCalledWith(info, "token", {
     preferredLanguage: "any",
-    maxResolution: "any",
+    maxResolution: null,
     maxFileSizeGb: null,
   });
 });

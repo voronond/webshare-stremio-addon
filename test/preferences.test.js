@@ -29,7 +29,7 @@ describe("preference validation and compatibility", () => {
       }),
     ).toEqual({
       preferredLanguage: "CZ",
-      maxResolution: "1080p",
+      maxResolution: 1080,
       maxFileSizeGb: 1.25,
     });
     expect(serializePreferences({})).toEqual({});
@@ -44,6 +44,44 @@ describe("preference validation and compatibility", () => {
       serializePreferences({ preferredLanguage: "SK", maxFileSizeGb: "2" }),
     ).toEqual({ preferredLanguage: "SK", maxFileSizeGb: 2 });
   });
+
+  test.each([720, 1080, 2160])(
+    "normalizes resolution %s once and preserves its config label",
+    (height) => {
+      const label = `${height}p`;
+      const preferences = normalizePreferences({ maxResolution: label });
+      expect(preferences.maxResolution).toBe(height);
+      expect(normalizePreferences(preferences)).toEqual(preferences);
+      expect(normalizePreferences({ maxResolution: height })).toEqual(
+        preferences,
+      );
+      expect(serializePreferences(preferences)).toEqual({
+        maxResolution: label,
+      });
+      expect(normalizePreferences(serializePreferences(preferences))).toEqual(
+        preferences,
+      );
+    },
+  );
+
+  test.each([
+    undefined,
+    null,
+    "any",
+    "",
+    "1080",
+    "1080i",
+    "1080p-extra",
+    1080.5,
+    4320,
+  ])(
+    "normalizes an absent or unsupported resolution cap %p to no limit",
+    (value) => {
+      const preferences = normalizePreferences({ maxResolution: value });
+      expect(preferences.maxResolution).toBeNull();
+      expect(serializePreferences(preferences)).toEqual({});
+    },
+  );
 
   test.each([0.1, "0.1", ".5", "1.", "1.25", 1000, "1000"])(
     "accepts file size %p including the boundaries",
@@ -112,7 +150,7 @@ describe("known resolution and size limits", () => {
     ["Example.2024.1080i.mkv", true],
   ])("applies the limit to parsed filename %s", (filename, included) => {
     const parsedTitle = require("parse-torrent-title").parse(filename);
-    expect(withinLimits({ parsedTitle }, { maxResolution: "1080p" })).toBe(
+    expect(withinLimits({ parsedTitle }, { maxResolution: 1080 })).toBe(
       included,
     );
   });
@@ -121,10 +159,7 @@ describe("known resolution and size limits", () => {
     "retains known resolution %p up to the inclusive limit",
     (resolution) => {
       expect(
-        withinLimits(
-          { parsedTitle: { resolution } },
-          { maxResolution: "1080p" },
-        ),
+        withinLimits({ parsedTitle: { resolution } }, { maxResolution: 1080 }),
       ).toBe(true);
     },
   );
@@ -133,10 +168,7 @@ describe("known resolution and size limits", () => {
     "excludes resolution %p above the limit",
     (resolution) => {
       expect(
-        withinLimits(
-          { parsedTitle: { resolution } },
-          { maxResolution: "1080p" },
-        ),
+        withinLimits({ parsedTitle: { resolution } }, { maxResolution: 1080 }),
       ).toBe(false);
     },
   );
@@ -145,10 +177,7 @@ describe("known resolution and size limits", () => {
     "retains unknown resolution %p with an active limit",
     (resolution) => {
       expect(
-        withinLimits(
-          { parsedTitle: { resolution } },
-          { maxResolution: "720p" },
-        ),
+        withinLimits({ parsedTitle: { resolution } }, { maxResolution: 720 }),
       ).toBe(true);
     },
   );
@@ -188,9 +217,12 @@ describe("known resolution and size limits", () => {
       parsedTitle: { resolution: "4320p" },
       size: 5_000_000_000_000,
     };
-    expect(withinLimits(large, {})).toBe(true);
+    expect(withinLimits(large, normalizePreferences({}))).toBe(true);
     expect(
-      withinLimits(large, { maxResolution: "fake", maxFileSizeGb: "bad" }),
+      withinLimits(
+        large,
+        normalizePreferences({ maxResolution: "fake", maxFileSizeGb: "bad" }),
+      ),
     ).toBe(true);
   });
 });

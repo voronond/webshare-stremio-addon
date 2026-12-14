@@ -197,7 +197,7 @@ describe("Stream search handler", () => {
     expect(webshare.login).toHaveBeenCalledWith(login, saltedPassword);
     expect(searchStreams).toHaveBeenCalledWith(info, wsToken, {
       preferredLanguage: "any",
-      maxResolution: "any",
+      maxResolution: null,
       maxFileSizeGb: null,
     });
     expect(res.body).toHaveProperty("streams");
@@ -220,7 +220,7 @@ describe("Stream search handler", () => {
     expect(webshare.login).toHaveBeenCalledWith(login, saltedPassword);
     expect(searchStreams).toHaveBeenCalledWith(info, wsToken, {
       preferredLanguage: "any",
-      maxResolution: "any",
+      maxResolution: null,
       maxFileSizeGb: null,
     });
     expect(res.body.streams).toEqual(streams);

@@ -1,10 +1,14 @@
 const LANGUAGE_OPTIONS = ["any", "CZ", "SK", "EN"];
-const RESOLUTION_OPTIONS = ["any", "720p", "1080p", "2160p"];
+const RESOLUTION_HEIGHTS = [720, 1080, 2160];
+const RESOLUTION_OPTIONS = [
+  "any",
+  ...RESOLUTION_HEIGHTS.map((height) => `${height}p`),
+];
 const MIN_FILE_SIZE_GB = 0.1;
 const MAX_FILE_SIZE_GB = 1000;
 const DEFAULT_PREFERENCES = Object.freeze({
   preferredLanguage: "any",
-  maxResolution: "any",
+  maxResolution: null,
   maxFileSizeGb: null,
 });
 
@@ -34,13 +38,14 @@ const parseSize = (value) => {
 function normalizePreferences(input) {
   const values = getInput(input);
   const size = parseSize(values.maxFileSizeGb);
+  const resolution = RESOLUTION_OPTIONS.includes(values.maxResolution)
+    ? Number.parseInt(values.maxResolution, 10)
+    : values.maxResolution;
   return {
     preferredLanguage: LANGUAGE_OPTIONS.includes(values.preferredLanguage)
       ? values.preferredLanguage
       : "any",
-    maxResolution: RESOLUTION_OPTIONS.includes(values.maxResolution)
-      ? values.maxResolution
-      : "any",
+    maxResolution: RESOLUTION_HEIGHTS.includes(resolution) ? resolution : null,
     maxFileSizeGb: Number.isFinite(size) ? size : null,
   };
 }
@@ -67,11 +72,15 @@ function validatePreferences(input) {
 
 function serializePreferences(input) {
   const preferences = normalizePreferences(input);
-  return Object.fromEntries(
+  const config = Object.fromEntries(
     Object.entries(preferences).filter(
       ([key, value]) => value !== DEFAULT_PREFERENCES[key],
     ),
   );
+  if (config.maxResolution !== undefined) {
+    config.maxResolution = `${config.maxResolution}p`;
+  }
+  return config;
 }
 
 const resolutionHeight = (resolution) => {
@@ -86,7 +95,7 @@ function withinLimits(item, preferences) {
   const height = resolutionHeight(
     item.parsedTitle?.resolution ?? item.resolution,
   );
-  const maxHeight = resolutionHeight(preferences.maxResolution);
+  const maxHeight = preferences.maxResolution;
   if (height !== null && maxHeight !== null && height > maxHeight) return false;
   const size = Number(item.size ?? item.behaviorHints?.videoSize);
   const maxBytes =
