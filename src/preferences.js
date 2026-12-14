@@ -82,8 +82,7 @@ const resolutionHeight = (resolution) => {
   return match ? Number(match[1]) : null;
 };
 
-function withinLimits(item, input) {
-  const preferences = normalizePreferences(input);
+function withinLimits(item, preferences) {
   const height = resolutionHeight(
     item.parsedTitle?.resolution ?? item.resolution,
   );
@@ -110,8 +109,8 @@ const hasPreferredAudio = (language, preferred) =>
   typeof language === "string" &&
   language.split("|").some((tag) => tag.trim().toUpperCase() === preferred);
 
-function comparePreferredLanguage(a, b, input) {
-  const { preferredLanguage } = normalizePreferences(input);
+function comparePreferredLanguage(a, b, preferences) {
+  const { preferredLanguage } = preferences;
   if (
     preferredLanguage === "any" ||
     a.strongMatch !== b.strongMatch ||
