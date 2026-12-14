@@ -63,6 +63,7 @@ const failures = {
 
 const isFailureCode = (code) =>
   typeof code === "string" && Object.hasOwn(failures, code);
+
 const getFailure = (code) => {
   const safeCode = isFailureCode(code) ? code : "service_unavailable";
   return { code: safeCode, ...failures[safeCode] };
