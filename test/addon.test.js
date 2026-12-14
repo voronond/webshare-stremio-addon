@@ -6,6 +6,7 @@ const pkg = require("../package.json");
 const request = require("supertest");
 const express = require("express");
 const webshare = require("../src/webshare");
+const { AddonError } = require("../src/errors");
 const app = require("../src/addon");
 const { findShowInfo } = require("../src/meta");
 
@@ -48,19 +49,18 @@ describe("GET /getUrl/:ident", () => {
     expect(res.headers.expires).toBeUndefined();
   });
 
-  it.each([undefined, "invalid", "javascript:alert(1)"])(
-    "returns a bounded error for invalid playback URL %p",
-    async (playbackUrl) => {
-      webshare.getUrl.mockResolvedValueOnce(playbackUrl);
-      const res = await request(server)
-        .get(`/getUrl/${ident}?token=${token}`)
-        .timeout(1000)
-        .expect(502);
-      expect(res.headers.location).toBeUndefined();
-      expect(res.headers["cache-control"]).toBe("no-store");
-      expect(res.body.error).toContain("another stream");
-    },
-  );
+  it("ends the response when the Webshare client rejects an invalid playback link", async () => {
+    webshare.getUrl.mockRejectedValueOnce(
+      new AddonError("service_unavailable"),
+    );
+    const res = await request(server)
+      .get(`/getUrl/${ident}?token=${token}`)
+      .timeout(1000)
+      .expect(502);
+    expect(res.headers.location).toBeUndefined();
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.body.code).toBe("service_unavailable");
+  });
 
   it("returns 404 when no playback link is available", async () => {
     webshare.getUrl.mockResolvedValueOnce(null);

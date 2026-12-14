@@ -174,7 +174,17 @@ const webshare = {
       data,
       { headers },
     );
-    return requireValue(readWebshareResponse(resp), "link");
+    const link = requireValue(readWebshareResponse(resp), "link");
+    let playbackUrl;
+    try {
+      playbackUrl = new URL(link);
+    } catch {
+      throw new AddonError("service_unavailable");
+    }
+    if (!["http:", "https:"].includes(playbackUrl.protocol)) {
+      throw new AddonError("service_unavailable");
+    }
+    return link;
   },
 };
 module.exports = webshare;

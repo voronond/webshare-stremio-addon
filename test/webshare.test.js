@@ -72,3 +72,60 @@ test("long password can be salted", async () => {
   const salted = await saltPassword("test", password);
   expect(salted).toEqual("643b35f611c8f38f4cb42fe39551f49e4ec60521");
 });
+
+describe("playback URL validation", () => {
+  beforeEach(() => jest.resetAllMocks());
+
+  const fileLinkResponse = (link) => ({
+    statusCode: 200,
+    body: {
+      children: [
+        { name: "status", value: "OK" },
+        ...(link === undefined ? [] : [{ name: "link", value: link }]),
+      ],
+    },
+  });
+
+  test.each([
+    undefined,
+    null,
+    "",
+    "   ",
+    "not-a-url",
+    "/relative/video.mp4",
+    "javascript:alert(1)",
+    "file:///tmp/video.mp4",
+    "ftp://example.com/video.mp4",
+  ])("rejects an unusable file_link response %p", async (link) => {
+    needle.mockResolvedValue(fileLinkResponse(link));
+
+    await expect(webshare.getUrl("ident", "token")).rejects.toMatchObject({
+      code: "service_unavailable",
+    });
+  });
+
+  test.each([
+    "https://example.com/video.mp4?signature=abc%2F123&expires=456",
+    "http://example.com/video.mp4",
+  ])("preserves a valid HTTP(S) playback URL %s", async (link) => {
+    needle.mockResolvedValue(fileLinkResponse(link));
+
+    await expect(webshare.getUrl("ident", "token")).resolves.toBe(link);
+  });
+
+  test("preserves the API error classification when no link can be issued", async () => {
+    needle.mockResolvedValue({
+      statusCode: 200,
+      body: {
+        children: [
+          { name: "status", value: "FATAL" },
+          { name: "code", value: "FILE_LINK_FATAL_1" },
+        ],
+      },
+    });
+
+    await expect(webshare.getUrl("ident", "token")).rejects.toMatchObject({
+      code: "file_missing",
+    });
+  });
+});

@@ -339,14 +339,6 @@ app.get("/getUrl/:ident", async (req, res) => {
     const ident = req.params.ident;
     const url = await webshare.getUrl(ident, req.query.token);
     if (url === null) throw new AddonError("file_missing");
-    let playbackUrl;
-    try {
-      playbackUrl = new URL(url);
-    } catch (e) {}
-    if (!playbackUrl || !["http:", "https:"].includes(playbackUrl.protocol)) {
-      throw new AddonError("service_unavailable");
-    }
-
     res.set("Cache-Control", "private, no-store");
     res.redirect(url);
   } catch (error) {
