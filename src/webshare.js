@@ -1,10 +1,10 @@
 const { request } = require("./request");
+const { AddonError } = require("./errors");
 const {
-  AddonError,
   readWebshareResponse,
   requireValue,
   valueOf,
-} = require("./errors");
+} = require("./webshareResponse");
 const md5 = require("cryptmd5");
 const sha1 = require("sha1");
 const formencode = require("form-urlencoded");
