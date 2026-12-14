@@ -10,8 +10,10 @@ const DEFAULT_PREFERENCES = Object.freeze({
 
 const getInput = (input) =>
   input && typeof input === "object" && !Array.isArray(input) ? input : {};
+
 const isEmpty = (value) =>
   value === undefined || value === null || value === "";
+
 const parseSize = (value) => {
   if (isEmpty(value)) return null;
   if (
