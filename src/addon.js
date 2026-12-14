@@ -29,7 +29,7 @@ const {
   serializePreferences,
 } = require("./preferences");
 const { host, url } = require("./env");
-const { formatStreamPresentation } = require("./streamPresentation");
+const { buildStreamMetadata } = require("./streamMetadata");
 const { isPlayableFile } = require("./fileAvailability");
 const { streamUrl } = require("./streamUrl");
 const dev = process.argv.includes("--dev") == 1 ? "Dev" : "";
@@ -131,7 +131,7 @@ builder.defineStreamHandler(async function (args) {
           streams: [
             {
               ident: wsId,
-              ...formatStreamPresentation(info),
+              ...buildStreamMetadata(info),
               url: streamUrl(wsId, token),
             },
           ],

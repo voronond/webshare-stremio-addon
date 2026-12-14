@@ -1,5 +1,5 @@
 const { performance } = require("node:perf_hooks");
-const { formatStreamPresentation } = require("./streamPresentation");
+const { buildStreamMetadata } = require("./streamMetadata");
 const ptt = require("parse-torrent-title");
 const stringSimilarity = require("string-similarity");
 const { streamUrl } = require("./streamUrl");
@@ -124,7 +124,7 @@ const mapToStream = (item, matchScores, token) => {
     ident: item.ident,
     titleYear: item.titleYear,
     itemTitleYear: item.itemTitleYear,
-    ...formatStreamPresentation(item, { strongMatch }),
+    ...buildStreamMetadata(item, { strongMatch }),
     language: item.language,
     url: streamUrl(item.ident, token),
     match: matchScores.titleMatch,

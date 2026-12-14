@@ -2,7 +2,7 @@ const { filesize } = require("filesize");
 
 // Filename metadata is useful for choosing a stream, but does not verify its
 // audio tracks, picture quality, or availability.
-const formatStreamPresentation = (item, { strongMatch } = {}) => {
+const buildStreamMetadata = (item, { strongMatch } = {}) => {
   const filename = item.filename || item.name;
   const parsedTitle = item.parsedTitle || {};
   const size = Number(item.size);
@@ -47,4 +47,4 @@ const formatStreamPresentation = (item, { strongMatch } = {}) => {
   };
 };
 
-module.exports = { formatStreamPresentation };
+module.exports = { buildStreamMetadata };

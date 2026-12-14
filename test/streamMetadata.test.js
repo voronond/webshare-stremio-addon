@@ -1,4 +1,4 @@
-const { formatStreamPresentation } = require("../src/streamPresentation");
+const { buildStreamMetadata } = require("../src/streamMetadata");
 
 describe("stream presentation", () => {
   const item = {
@@ -11,7 +11,7 @@ describe("stream presentation", () => {
   };
 
   it("offers a compact choice while retaining filename, votes and playback hints", () => {
-    const stream = formatStreamPresentation(item, { strongMatch: true });
+    const stream = buildStreamMetadata(item, { strongMatch: true });
 
     expect(stream.name).toBe("Webshare ✅ · 1080p · CZ|EN · 2.1 GB");
     expect(stream.description.split("\n")).toEqual([
@@ -35,14 +35,14 @@ describe("stream presentation", () => {
   ])(
     "shows the checkmark only for a strong match (%s)",
     (strongMatch, marked) => {
-      const stream = formatStreamPresentation(item, { strongMatch });
+      const stream = buildStreamMetadata(item, { strongMatch });
 
       expect(stream.name.includes("✅")).toBe(marked);
     },
   );
 
   it("does not invent language or resolution when filenames do not identify them", () => {
-    const stream = formatStreamPresentation({
+    const stream = buildStreamMetadata({
       name: "Example.mkv",
       language: null,
       size: "2000000000",
@@ -55,7 +55,7 @@ describe("stream presentation", () => {
   });
 
   it("keeps subtitle language distinct from audio language", () => {
-    const stream = formatStreamPresentation({
+    const stream = buildStreamMetadata({
       ...item,
       language: "CZ titulky|EN",
     });
@@ -68,7 +68,7 @@ describe("stream presentation", () => {
   });
 
   it("describes uncertain matches without implying playback has been checked", () => {
-    const stream = formatStreamPresentation(item, { strongMatch: false });
+    const stream = buildStreamMetadata(item, { strongMatch: false });
 
     expect(stream.description).toContain(
       "Possible title match (based on filename)",
@@ -79,7 +79,7 @@ describe("stream presentation", () => {
   it.each([undefined, null, "", "invalid", -1, Infinity])(
     "handles unavailable file size %s without a misleading number",
     (size) => {
-      const stream = formatStreamPresentation({ ...item, size });
+      const stream = buildStreamMetadata({ ...item, size });
 
       expect(stream.name).toBe("Webshare · 1080p · CZ|EN · Size unknown");
       expect(stream.description).toContain("💾 Size unknown");
@@ -87,7 +87,7 @@ describe("stream presentation", () => {
   );
 
   it("retains the original filename when the display title is simplified", () => {
-    const stream = formatStreamPresentation({
+    const stream = buildStreamMetadata({
       ...item,
       name: "Example S01E02",
       filename: item.name,
