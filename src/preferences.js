@@ -78,8 +78,7 @@ const resolutionHeight = (resolution) => {
   if (typeof resolution !== "string" && typeof resolution !== "number")
     return null;
   const text = String(resolution).toLowerCase();
-  if (text === "4k" || text === "uhd") return 2160;
-  if (text === "8k") return 4320;
+  if (text === "4k") return 2160;
   const match = text.match(/^(\d{3,4})[pi]?$/);
   return match ? Number(match[1]) : null;
 };

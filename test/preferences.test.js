@@ -106,6 +106,17 @@ describe("preference validation and compatibility", () => {
 });
 
 describe("known resolution and size limits", () => {
+  test.each([
+    ["Example.2024.4k.mkv", false],
+    ["Example.2024.4320p.mkv", false],
+    ["Example.2024.1080i.mkv", true],
+  ])("applies the limit to parsed filename %s", (filename, included) => {
+    const parsedTitle = require("parse-torrent-title").parse(filename);
+    expect(withinLimits({ parsedTitle }, { maxResolution: "1080p" })).toBe(
+      included,
+    );
+  });
+
   test.each(["480p", "720p", "1080p", "1080i", 1080])(
     "retains known resolution %p up to the inclusive limit",
     (resolution) => {
@@ -118,7 +129,7 @@ describe("known resolution and size limits", () => {
     },
   );
 
-  test.each(["2160p", "4K", "UHD", "8k"])(
+  test.each(["2160p", "4K", "4320p"])(
     "excludes resolution %p above the limit",
     (resolution) => {
       expect(
@@ -174,7 +185,7 @@ describe("known resolution and size limits", () => {
 
   test("default and malformed installed limits preserve results", () => {
     const large = {
-      parsedTitle: { resolution: "8k" },
+      parsedTitle: { resolution: "4320p" },
       size: 5_000_000_000_000,
     };
     expect(withinLimits(large, {})).toBe(true);
