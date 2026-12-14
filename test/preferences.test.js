@@ -117,7 +117,7 @@ describe("known resolution and size limits", () => {
     );
   });
 
-  test.each(["480p", "720p", "1080p", "1080i", 1080])(
+  test.each(["480p", "720p", "1080p", "1080i"])(
     "retains known resolution %p up to the inclusive limit",
     (resolution) => {
       expect(
@@ -141,7 +141,7 @@ describe("known resolution and size limits", () => {
     },
   );
 
-  test.each([undefined, null, "unknown", ""])(
+  test.each([undefined, null, "unknown", "", "1080", 1080])(
     "retains unknown resolution %p with an active limit",
     (resolution) => {
       expect(

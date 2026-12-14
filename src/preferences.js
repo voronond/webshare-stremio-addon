@@ -75,11 +75,10 @@ function serializePreferences(input) {
 }
 
 const resolutionHeight = (resolution) => {
-  if (typeof resolution !== "string" && typeof resolution !== "number")
-    return null;
-  const text = String(resolution).toLowerCase();
+  if (typeof resolution !== "string") return null;
+  const text = resolution.toLowerCase();
   if (text === "4k") return 2160;
-  const match = text.match(/^(\d{3,4})[pi]?$/);
+  const match = text.match(/^(\d{3,4})[pi]$/);
   return match ? Number(match[1]) : null;
 };
 
