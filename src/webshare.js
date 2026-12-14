@@ -127,7 +127,7 @@ const webshare = {
     const negVotes = valueOf(children, "negative_votes") || "0";
     const filename = requireValue(children, "name");
     const desc = valueOf(children, "description") || "";
-    const stripe = children.find((el) => el.name == "stripe")?.value;
+    const stripe = valueOf(children, "stripe");
 
     const lang = extractLanguage(filename);
     const parsedTitle = ptt.parse(filename);
