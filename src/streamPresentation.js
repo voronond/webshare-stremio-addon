@@ -10,7 +10,12 @@ const formatStreamPresentation = (item, { strongMatch } = {}) => {
     item.size != null && item.size !== "" && Number.isFinite(size) && size >= 0
       ? filesize(size)
       : "Size unknown";
-  const name = ["Webshare", parsedTitle.resolution, item.language, sizeLabel]
+  const name = [
+    strongMatch === true ? "Webshare ✅" : "Webshare",
+    parsedTitle.resolution,
+    item.language,
+    sizeLabel,
+  ]
     .filter(Boolean)
     .join(" · ");
   const details = [filename];

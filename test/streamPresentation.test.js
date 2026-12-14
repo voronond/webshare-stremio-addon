@@ -13,7 +13,7 @@ describe("stream presentation", () => {
   it("offers a compact choice while retaining filename, votes and playback hints", () => {
     const stream = formatStreamPresentation(item, { strongMatch: true });
 
-    expect(stream.name).toBe("Webshare · 1080p · CZ|EN · 2.1 GB");
+    expect(stream.name).toBe("Webshare ✅ · 1080p · CZ|EN · 2.1 GB");
     expect(stream.description.split("\n")).toEqual([
       item.name,
       "🌐 CZ|EN (inferred from filename)",
@@ -26,8 +26,20 @@ describe("stream presentation", () => {
       videoSize: 2100000000,
       filename: item.name,
     });
-    expect(stream.name).not.toContain("✅");
   });
+
+  it.each([
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ])(
+    "shows the checkmark only for a strong match (%s)",
+    (strongMatch, marked) => {
+      const stream = formatStreamPresentation(item, { strongMatch });
+
+      expect(stream.name.includes("✅")).toBe(marked);
+    },
+  );
 
   it("does not invent language or resolution when filenames do not identify them", () => {
     const stream = formatStreamPresentation({
