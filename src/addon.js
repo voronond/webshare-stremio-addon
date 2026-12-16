@@ -7,12 +7,8 @@ const { findShowInfo, findShowInfoInTmdb } = require("./meta");
 const express = require("express");
 const path = require("path");
 const landingTemplate = require("./html/landingTemplate");
-const {
-  AddonError,
-  classifyError,
-  getFailure,
-  isFailureCode,
-} = require("./errors");
+const { AddonError, getFailure, isFailureCode } = require("./errors");
+const { logError } = require("./errorLogging");
 const {
   recoveryStream,
   recoveryMeta,
@@ -151,7 +147,7 @@ builder.defineStreamHandler(async function (args) {
       return { streams: [] };
     }
   } catch (error) {
-    console.error("Stream request failed:", classifyError(error).code);
+    logError("Stream request failed:", error);
     return { streams: [recoveryStream(error)], cacheMaxAge: 0 };
   }
   return { streams: [] };
@@ -173,8 +169,7 @@ builder.defineCatalogHandler(async function (args) {
       cacheMaxAge: 60 * 60,
     };
   } catch (error) {
-    const failure = classifyError(error);
-    console.error("Catalog request failed:", failure.code);
+    const failure = logError("Catalog request failed:", error);
     return { metas: [recoveryMeta(failure.code, args.type)], cacheMaxAge: 0 };
   }
 });
@@ -204,8 +199,7 @@ builder.defineMetaHandler(async function (args) {
       return Promise.resolve({ meta: {} });
     }
   } catch (error) {
-    const failure = classifyError(error);
-    console.error("Metadata request failed:", failure.code);
+    const failure = logError("Metadata request failed:", error);
     return {
       meta: { ...recoveryMeta(failure.code, args.type), id: args.id },
       cacheMaxAge: 0,
@@ -295,8 +289,7 @@ app.post("/configure", async (req, res) => {
     token = await webshare.login(login, salted);
     if (!token) throw new AddonError("service_unavailable");
   } catch (error) {
-    failure = classifyError(error);
-    console.error("Configuration failed:", failure.code);
+    failure = logError("Configuration failed:", error);
   }
   if (token) {
     const config = {
@@ -342,8 +335,7 @@ app.get("/getUrl/:ident", async (req, res) => {
     res.set("Cache-Control", "private, no-store");
     res.redirect(url);
   } catch (error) {
-    const failure = classifyError(error);
-    console.error("Playback request failed:", failure.code);
+    const failure = logError("Playback request failed:", error);
     res
       .status(failure.status)
       .set("Cache-Control", "no-store")

@@ -120,6 +120,62 @@ test("never puts upstream messages, credentials or arbitrary error codes into re
   expect(JSON.stringify(logs.mock.calls)).not.toContain("digest");
 });
 
+test.each(["stream", "catalog", "metadata", "configuration", "playback"])(
+  "%s failures log unexpected error diagnostics while keeping responses private",
+  async (handler) => {
+    const error = Object.assign(new TypeError("SECRET token=hidden"), {
+      code: "ECONNRESET",
+      statusCode: 503,
+      request: { url: `https://example.com/${config}?token=hidden` },
+    });
+    let response;
+    let label;
+    if (handler === "stream") {
+      searchStreams.mockRejectedValue(error);
+      response = await request(app).get(streamPath).expect(200);
+      label = "Stream request failed:";
+    } else if (handler === "catalog") {
+      webshare.search.mockRejectedValue(error);
+      response = await request(app)
+        .get(`/${config}/catalog/movie/direct/search=example.json`)
+        .expect(200);
+      label = "Catalog request failed:";
+    } else if (handler === "metadata") {
+      webshare.getById.mockRejectedValue(error);
+      response = await request(app)
+        .get(`/${config}/meta/movie/coffei.webshare:example.json`)
+        .expect(200);
+      label = "Metadata request failed:";
+    } else if (handler === "configuration") {
+      webshare.saltPassword.mockRejectedValue(error);
+      response = await request(app)
+        .post("/configure")
+        .type("form")
+        .send({ login: "user", password: "SECRET-password" })
+        .expect(200);
+      label = "Configuration failed:";
+    } else {
+      webshare.getUrl.mockRejectedValue(error);
+      response = await request(app).get("/getUrl/id?token=hidden").expect(502);
+      label = "Playback request failed:";
+    }
+    expect(logs).toHaveBeenCalledWith(
+      label,
+      "service_unavailable",
+      expect.objectContaining({
+        name: "TypeError",
+        code: "ECONNRESET",
+        statusCode: 503,
+      }),
+    );
+    expect(response.text).not.toContain("SECRET");
+    expect(response.text).not.toContain("ECONNRESET");
+    expect(JSON.stringify(logs.mock.calls)).not.toContain("SECRET");
+    expect(JSON.stringify(logs.mock.calls)).not.toContain("hidden");
+    expect(JSON.stringify(logs.mock.calls)).not.toContain("digest");
+  },
+);
+
 test.each([
   ["file_missing", 404],
   ["file_locked", 403],
