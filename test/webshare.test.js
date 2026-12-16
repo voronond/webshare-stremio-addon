@@ -74,7 +74,10 @@ test("long password can be salted", async () => {
 });
 
 describe("playback URL validation", () => {
-  beforeEach(() => jest.resetAllMocks());
+  beforeEach(() => {
+    jest.resetAllMocks();
+    webshare.clearPlaybackUrlCache();
+  });
 
   const fileLinkResponse = (link) => ({
     statusCode: 200,

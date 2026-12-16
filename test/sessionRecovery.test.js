@@ -1,5 +1,6 @@
 const request = require("supertest");
 const needle = require("needle");
+const { clearPlaybackUrlCache } = require("../src/webshare");
 const { clearTokenCache, SESSION_CHECK_TTL_MS } = require("../src/auth");
 const app = require("../src/addon");
 
@@ -24,6 +25,7 @@ let log;
 beforeEach(() => {
   jest.resetAllMocks();
   clearTokenCache();
+  clearPlaybackUrlCache();
   log = jest.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => jest.restoreAllMocks());
@@ -108,18 +110,46 @@ test("a failed session service returns a service error without requesting a file
   expect(needle.mock.calls[0][1]).toBe("https://webshare.cz/api/user_data/");
 });
 
-test("valid playback tokens share validation but still request fresh file links", async () => {
+test("valid playback tokens share validation and cached file links while redirects remain private", async () => {
   needle.mockImplementation(async (method, endpoint) =>
     endpoint.endsWith("/user_data/")
       ? xml({ status: "OK", id: "123" })
       : xml({ status: "OK", link: "https://example.com/video" }),
   );
-  await request(app).get("/getUrl/file?token=valid").expect(302);
-  await request(app).get("/getUrl/file?token=valid").expect(302);
+  for (let i = 0; i < 2; i++) {
+    const response = await request(app)
+      .get("/getUrl/file?token=valid")
+      .expect(302);
+    expect(response.headers["cache-control"]).toBe("private, no-store");
+  }
   expect(
     needle.mock.calls.filter((call) => call[1].endsWith("/user_data/")),
   ).toHaveLength(1);
   expect(
     needle.mock.calls.filter((call) => call[1].endsWith("/file_link/")),
+  ).toHaveLength(1);
+});
+
+test("a cached playback URL does not bypass a rejected session check", async () => {
+  let now = 1000;
+  let expired = false;
+  jest.spyOn(Date, "now").mockImplementation(() => now);
+  needle.mockImplementation(async (method, endpoint) => {
+    if (endpoint.endsWith("/user_data/"))
+      return expired ? denied() : xml({ status: "OK", id: "123" });
+    return xml({ status: "OK", link: "https://example.com/video" });
+  });
+  await request(app).get("/getUrl/file?token=token").expect(302);
+  expired = true;
+  now += SESSION_CHECK_TTL_MS;
+  const response = await request(app)
+    .get("/getUrl/file?token=token")
+    .expect(401);
+  expect(response.body.code).toBe("auth_expired");
+  expect(
+    needle.mock.calls.filter((call) => call[1].endsWith("/file_link/")),
+  ).toHaveLength(1);
+  expect(
+    needle.mock.calls.filter((call) => call[1].endsWith("/user_data/")),
   ).toHaveLength(2);
 });
