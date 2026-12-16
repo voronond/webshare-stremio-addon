@@ -59,8 +59,10 @@ contain no cache keys, credentials, tokens, or cached values. Idle caches do not
 Authentication is checked through Webshare's `user_data` endpoint, following its
 web client. An access-denied response discards the cached session and retries login
 once when saved credentials are available. Playback requests carry only a token,
-so a rejected token shows the reconnect message. Successful checks are shared for
-30 seconds in a bounded cache; revocation may take up to that long to be noticed.
+so a rejected token returns `auth_expired` with a setup link in JSON. Stremio Web's
+player reports a playback error without displaying that JSON help link.
+Successful checks are shared for 30 seconds in a bounded cache; revocation may
+take up to that long to be noticed.
 Only the validation result is cached, without storing returned account details.
 Premium status does not determine whether a session is authenticated.
 
