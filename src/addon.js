@@ -107,7 +107,6 @@ builder.defineStreamHandler(async function (args) {
     if (code)
       return {
         streams: [recoveryStream(new AddonError(code))],
-        cacheMaxAge: 0,
       };
     if (args.id.startsWith("tt")) {
       const info = await findShowInfo(args.type, args.id);
@@ -148,7 +147,7 @@ builder.defineStreamHandler(async function (args) {
     }
   } catch (error) {
     logError("Stream request failed:", error);
-    return { streams: [recoveryStream(error)], cacheMaxAge: 0 };
+    return { streams: [recoveryStream(error)] };
   }
   return { streams: [] };
 });

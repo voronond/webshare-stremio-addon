@@ -38,6 +38,19 @@ test("token-bearing stream responses remain private and uncacheable", async () =
   expect(res.headers["cache-control"]).toBe("private, no-store");
 });
 
+test.each(["tt123", "coffei.webshare:help:auth_expired"])(
+  "recovery and help streams retain private no-store headers: %s",
+  async (id) => {
+    searchStreams.mockRejectedValue(new AddonError("service_unavailable"));
+    const response = await request(app)
+      .get(`/${config}/stream/movie/${encodeURIComponent(id)}.json`)
+      .expect(200);
+    expect(response.headers["cache-control"]).toBe("private, no-store");
+    expect(response.body.cacheMaxAge).toBeUndefined();
+    expect(response.body.streams[0].externalUrl).toContain("configure?reason=");
+  },
+);
+
 test("catalog requests refresh an expired token once", async () => {
   webshare.login.mockResolvedValueOnce("old").mockResolvedValueOnce("new");
   webshare.search

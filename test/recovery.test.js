@@ -41,7 +41,8 @@ test.each([
       `configure?reason=${code}`,
     );
     expect(res.body.streams[0].url).toBeUndefined();
-    expect(res.body.cacheMaxAge).toBe(0);
+    expect(res.body.cacheMaxAge).toBeUndefined();
+    expect(res.headers["cache-control"]).toBe("private, no-store");
   },
 );
 
