@@ -20,14 +20,14 @@ const copy = {
     language: "Language",
     enableSearch: "Enable direct file search",
     preferredLanguage: "Preferred audio language",
-    maxResolution: "Maximum resolution",
-    maxFileSizeGb: "Maximum file size in GB (optional)",
+    maxResolution: "Preferred maximum resolution",
+    maxFileSizeGb: "Preferred maximum file size in GB (optional)",
     preferredLanguageHelp:
       "For movie and episode streams. Languages are inferred from filenames, not verified audio tracks. Other languages remain available as a fallback.",
     maxResolutionHelp:
-      "Files with known resolution above this limit are hidden. Files with unknown resolution remain available.",
+      "Among similarly relevant matches, prefer files up to this resolution. Higher resolutions remain available as fallbacks. Files with unknown resolution remain available.",
     maxFileSizeGbHelp:
-      "Leave blank for no limit. Enter 0.1–1000 GB; 1 GB = 1,000,000,000 bytes. Files with unknown size remain available.",
+      "Among similarly relevant matches, prefer files up to this size. Larger files remain available as fallbacks. Leave blank for no preference. Enter 0.1–1000 GB; 1 GB = 1,000,000,000 bytes. Files with unknown size remain available.",
     invalidPreferences:
       "Check your stream preferences. Choose a listed language and resolution, and a file size between 0.1 and 1000 GB, or leave size blank.",
     preferenceRetry:
@@ -40,7 +40,7 @@ const copy = {
         EN: "English",
       },
       maxResolution: {
-        any: "No limit",
+        any: "No preference",
         "720p": "720p (HD)",
         "1080p": "1080p (Full HD)",
         "2160p": "2160p (4K)",
@@ -98,14 +98,14 @@ const copy = {
     language: "Jazyk",
     enableSearch: "Povolit přímé vyhledávání souborů",
     preferredLanguage: "Preferovaný jazyk zvuku",
-    maxResolution: "Maximální rozlišení",
-    maxFileSizeGb: "Maximální velikost souboru v GB (volitelné)",
+    maxResolution: "Preferované maximální rozlišení",
+    maxFileSizeGb: "Preferovaná maximální velikost souboru v GB (volitelné)",
     preferredLanguageHelp:
       "Pro zdroje filmů a epizod. Jazyky odhadujeme z názvů souborů, neověřujeme zvukové stopy. Ostatní jazyky zůstávají jako náhradní možnost.",
     maxResolutionHelp:
-      "Soubory se známým rozlišením nad limitem skryjeme. Soubory s neznámým rozlišením zůstanou dostupné.",
+      "U podobně relevantních výsledků upřednostníme soubory do tohoto rozlišení. Vyšší rozlišení zůstanou jako náhradní možnost. Soubory s neznámým rozlišením zůstanou dostupné.",
     maxFileSizeGbHelp:
-      "Prázdné pole znamená bez limitu. Zadejte 0,1–1000 GB; 1 GB = 1 000 000 000 bajtů. Soubory s neznámou velikostí zůstanou dostupné.",
+      "U podobně relevantních výsledků upřednostníme soubory do této velikosti. Větší soubory zůstanou jako náhradní možnost. Prázdné pole znamená bez preference. Zadejte 0,1–1000 GB; 1 GB = 1 000 000 000 bajtů. Soubory s neznámou velikostí zůstanou dostupné.",
     invalidPreferences:
       "Zkontrolujte nastavení zdrojů. Vyberte jazyk a rozlišení ze seznamu a velikost mezi 0,1 a 1000 GB, nebo nechte velikost prázdnou.",
     preferenceRetry: "Opravte zvýrazněná nastavení a znovu zadejte heslo.",
@@ -117,7 +117,7 @@ const copy = {
         EN: "Angličtina",
       },
       maxResolution: {
-        any: "Bez limitu",
+        any: "Bez preference",
         "720p": "720p (HD)",
         "1080p": "1080p (Full HD)",
         "2160p": "2160p (4K)",

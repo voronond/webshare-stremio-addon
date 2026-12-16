@@ -86,14 +86,14 @@ const manifest = {
     {
       key: "maxResolution",
       type: "select",
-      title: "Maximum resolution",
+      title: "Preferred maximum resolution",
       options: RESOLUTION_OPTIONS,
       default: "any",
     },
     {
       key: "maxFileSizeGb",
       type: "number",
-      title: "Maximum file size in GB (optional)",
+      title: "Preferred maximum file size in GB (optional)",
     },
   ],
   stremioAddonsConfig: {

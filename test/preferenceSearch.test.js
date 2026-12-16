@@ -53,21 +53,106 @@ test("saved language preference changes the first relevant stream while retainin
   ]);
 });
 
-test("resolution and size limits filter known values and retain unknown metadata", async () => {
+test("resolution and size preferences rank similar streams and retain fallbacks and unknown metadata", async () => {
   respond([
     file("boundary", "Miracle.Man.2024.1080p.CZ.mkv", "1250000000"),
-    file("too-large", "Miracle.Man.2024.1080p.CZ.mkv", "1250000001"),
-    file("too-high", "Miracle.Man.2024.2160p.CZ.mkv"),
+    file("too-large", "Miracle.Man.2024.1080p.CZ.mkv", "1250000001", "100"),
+    file("too-high", "Miracle.Man.2024.2160p.CZ.mkv", "1000000000", "90"),
     file("unknown-resolution", "Miracle Man (2024) CZ.mkv"),
   ]);
+  const original = await searchStreams(info, "token");
+  expect(original[0].ident).toBe("too-large");
+  expect(
+    await searchStreams(info, "token", {
+      maxResolution: "any",
+      maxFileSizeGb: "",
+    }),
+  ).toEqual(original);
   const streams = await searchStreams(info, "token", {
     maxResolution: "1080p",
     maxFileSizeGb: 1.25,
   });
-  expect(streams.map((stream) => stream.ident).sort()).toEqual([
+  expect(streams.map((stream) => stream.ident)).toEqual([
     "boundary",
     "unknown-resolution",
+    "too-large",
+    "too-high",
   ]);
+  expect(streams).toEqual(expect.arrayContaining(original));
+});
+
+test.each([
+  [{ maxResolution: "1080p" }, "Miracle.Man.2024.2160p.CZ.mkv", "1000000000"],
+  [{ maxFileSizeGb: 1.25 }, "Miracle.Man.2024.1080p.CZ.mkv", "1250000001"],
+  [
+    { maxResolution: "1080p", maxFileSizeGb: 1.25 },
+    "Miracle.Man.2024.2160p.CZ.mkv",
+    "2000000000",
+  ],
+])(
+  "keeps the only stream when it exceeds preferences %p",
+  async (preferences, name, size) => {
+    respond([file("fallback", name, size)]);
+    expect(
+      (await searchStreams(info, "token", preferences)).map(
+        (stream) => stream.ident,
+      ),
+    ).toEqual(["fallback"]);
+  },
+);
+
+test("quality preferences do not promote a weak title over a strong match", async () => {
+  respond([
+    file("strong", "Miracle.Man.2024.2160p.EN.mkv", "2000000000"),
+    file(
+      "weak",
+      "An.Extremely.Long.Different.Title.Miracle.Man.2024.720p.CZ.mkv",
+    ),
+  ]);
+  const streams = await searchStreams(info, "token", {
+    maxResolution: "720p",
+    maxFileSizeGb: 1,
+  });
+  expect(streams.map((stream) => stream.ident)).toEqual(["strong", "weak"]);
+  expect(streams[0].strongMatch).toBe(true);
+  expect(streams[1].strongMatch).toBe(false);
+});
+
+test("quality preferences precede language preference among equally relevant matches", async () => {
+  respond([
+    file("large-czech", "Miracle.Man.2024.2160p.CZ.mkv", "2000000000", "100"),
+    file("english", "Miracle.Man.2024.720p.EN.mkv", "1000000000", "90"),
+    file("czech", "Miracle.Man.2024.720p.CZ.mkv"),
+  ]);
+  const streams = await searchStreams(info, "token", {
+    preferredLanguage: "CZ",
+    maxResolution: "720p",
+    maxFileSizeGb: 1,
+  });
+  expect(streams.map((stream) => stream.ident)).toEqual([
+    "czech",
+    "english",
+    "large-czech",
+  ]);
+});
+
+test("quality preferences retain playable fallbacks and exclude unavailable files", async () => {
+  const removed = file("removed", "Miracle.Man.2024.720p.CZ.mkv");
+  removed.children.push({ name: "removed", value: "1" });
+  respond([
+    removed,
+    file("fallback", "Miracle.Man.2024.2160p.CZ.mkv", "2000000000"),
+    file("wrong-year", "Miracle.Man.2022.720p.CZ.mkv"),
+    file("wrong-title", "Completely.Different.2024.720p.CZ.mkv"),
+  ]);
+  expect(
+    (
+      await searchStreams(info, "token", {
+        maxResolution: "720p",
+        maxFileSizeGb: 1,
+      })
+    ).map((stream) => stream.ident),
+  ).toEqual(["fallback"]);
 });
 
 test("preferences preserve upstream movie-year tolerance and exact episode filtering", async () => {
@@ -89,7 +174,7 @@ test("preferences preserve upstream movie-year tolerance and exact episode filte
   const streams = await searchStreams(
     { ...info, type: "series", series: "1", episode: "2" },
     "token",
-    { preferredLanguage: "CZ" },
+    { preferredLanguage: "CZ", maxResolution: "720p", maxFileSizeGb: 0.1 },
   );
   expect(streams.map((stream) => stream.ident)).toEqual(["correct"]);
 });

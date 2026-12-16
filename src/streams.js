@@ -230,18 +230,33 @@ const searchStreams = async (showInfo, token, inputPreferences) => {
   );
 
   return results
-    .filter((item) => isPlayableFile(item) && withinLimits(item, preferences))
+    .filter(isPlayableFile)
     .map((item) => {
       const enhanced = enhanceItem(item, showInfo);
       const matchScores = calculateMatchScores(enhanced);
-      return mapToStream(enhanced, matchScores, token);
+      return {
+        stream: mapToStream(enhanced, matchScores, token),
+        withinLimits: withinLimits(item, preferences),
+      };
     })
-    .filter((item) => shouldIncludeResult(item, showInfo))
-    .sort(
-      (a, b) =>
-        comparePreferredLanguage(a, b, preferences) || compareStreams(a, b),
-    )
-    .slice(0, 100);
+    .filter(({ stream }) => shouldIncludeResult(stream, showInfo))
+    .sort((a, b) => {
+      // Prefer size and resolution within the same relevance group, keeping
+      // over-limit streams as fallbacks without promoting weaker title matches.
+      if (
+        a.stream.strongMatch === b.stream.strongMatch &&
+        Math.floor(a.stream.match * 10) === Math.floor(b.stream.match * 10)
+      ) {
+        const quality = Number(b.withinLimits) - Number(a.withinLimits);
+        if (quality) return quality;
+      }
+      return (
+        comparePreferredLanguage(a.stream, b.stream, preferences) ||
+        compareStreams(a.stream, b.stream)
+      );
+    })
+    .slice(0, 100)
+    .map(({ stream }) => stream);
 };
 
 module.exports = {

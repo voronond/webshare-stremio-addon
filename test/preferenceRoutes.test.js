@@ -23,6 +23,12 @@ test("the manifest exposes supported string options and the setup has localized 
   expect(
     manifest.body.config.find((field) => field.key === "maxResolution").options,
   ).toEqual(["any", "720p", "1080p", "2160p"]);
+  expect(
+    manifest.body.config.find((field) => field.key === "maxResolution").title,
+  ).toBe("Preferred maximum resolution");
+  expect(
+    manifest.body.config.find((field) => field.key === "maxFileSizeGb").title,
+  ).toBe("Preferred maximum file size in GB (optional)");
   const page = await request(app).get("/configure?lang=cs").expect(200);
   expect(page.text).toContain("Preferovaný jazyk zvuku");
   expect(page.text).toContain('<option value="CZ">Čeština</option>');
@@ -33,6 +39,15 @@ test("the manifest exposes supported string options and the setup has localized 
     "Soubory s neznámým rozlišením zůstanou dostupné",
   );
   expect(page.text).toContain("neověřujeme zvukové stopy");
+  expect(page.text).toContain("Preferované maximální rozlišení");
+  expect(page.text).toContain("Vyšší rozlišení zůstanou jako náhradní možnost");
+  expect(page.text).toContain("Větší soubory zůstanou jako náhradní možnost");
+  const english = await request(app).get("/configure?lang=en").expect(200);
+  expect(english.text).toContain("Preferred maximum resolution");
+  expect(english.text).toContain(
+    "Higher resolutions remain available as fallbacks",
+  );
+  expect(english.text).toContain("Larger files remain available as fallbacks");
 });
 
 test("saves normalized validated preferences in the installation config", async () => {

@@ -110,7 +110,7 @@ function withinLimits(item, preferences) {
   ) {
     return false;
   }
-  // Filename metadata can be missing; retain unknowns rather than hide potentially useful files.
+  // Unknown metadata does not lower a potentially useful file's preference rank.
   return true;
 }
 
