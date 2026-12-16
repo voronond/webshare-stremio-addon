@@ -239,6 +239,50 @@ describe("preferred inferred audio within relevance groups", () => {
     ).toBeGreaterThan(0);
   });
 
+  test.each([
+    [0.9, 0.89],
+    [0.8, 0.79],
+    [0.95, 0.76],
+  ])(
+    "promotes preferred audio across the former score boundaries: %p vs %p",
+    (englishScore, czechScore) => {
+      const en = { ...english, match: englishScore };
+      const cz = { ...czech, match: czechScore };
+      expect(
+        comparePreferredLanguage(cz, en, { preferredLanguage: "CZ" }),
+      ).toBeLessThan(0);
+      expect(
+        comparePreferredLanguage(en, cz, { preferredLanguage: "CZ" }),
+      ).toBeGreaterThan(0);
+    },
+  );
+
+  test.each([
+    [0.75, 0.74],
+    [1, 0.99],
+  ])(
+    "respects the wider group boundary: %p vs %p",
+    (englishScore, czechScore) => {
+      expect(
+        comparePreferredLanguage(
+          { ...czech, match: czechScore },
+          { ...english, match: englishScore },
+          { preferredLanguage: "CZ" },
+        ),
+      ).toBe(0);
+    },
+  );
+
+  test("does not promote a weak match over a strong match in the same score group", () => {
+    expect(
+      comparePreferredLanguage(
+        { ...czech, strongMatch: false, match: 0.5 },
+        { ...english, match: 0.51 },
+        { preferredLanguage: "CZ" },
+      ),
+    ).toBe(0);
+  });
+
   test("does not promote a weak match or a lower relevance bucket", () => {
     expect(
       comparePreferredLanguage(

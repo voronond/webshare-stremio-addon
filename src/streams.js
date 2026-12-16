@@ -6,6 +6,7 @@ const { streamUrl } = require("./streamUrl");
 const {
   normalizePreferences,
   withinLimits,
+  sameRelevanceGroup,
   comparePreferredLanguage,
 } = require("./preferences");
 const { isPlayableFile } = require("./fileAvailability");
@@ -243,10 +244,7 @@ const searchStreams = async (showInfo, token, inputPreferences) => {
     .sort((a, b) => {
       // Prefer size and resolution within the same relevance group, keeping
       // over-limit streams as fallbacks without promoting weaker title matches.
-      if (
-        a.stream.strongMatch === b.stream.strongMatch &&
-        Math.floor(a.stream.match * 10) === Math.floor(b.stream.match * 10)
-      ) {
+      if (sameRelevanceGroup(a.stream, b.stream)) {
         const quality = Number(b.withinLimits) - Number(a.withinLimits);
         if (quality) return quality;
       }

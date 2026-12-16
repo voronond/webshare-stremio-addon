@@ -53,6 +53,67 @@ test("saved language preference changes the first relevant stream while retainin
   ]);
 });
 
+test("preferred audio has more influence across title scores while exact matches remain first", async () => {
+  respond([
+    file("english", "My.Miracle.Man.2024.1080p.EN.mkv"),
+    file("czech", "My.Miracle.Men.2024.1080p.CZ.mkv"),
+    file("exact", "Miracle.Man.2024.1080p.EN.mkv"),
+  ]);
+  const original = await searchStreams(info, "token");
+  expect(original.map((stream) => stream.ident)).toEqual([
+    "exact",
+    "english",
+    "czech",
+  ]);
+  expect(
+    await searchStreams(info, "token", { preferredLanguage: "any" }),
+  ).toEqual(original);
+  const preferred = await searchStreams(info, "token", {
+    preferredLanguage: "CZ",
+  });
+  expect(preferred.map((stream) => stream.ident)).toEqual([
+    "exact",
+    "czech",
+    "english",
+  ]);
+  expect(preferred[1].match).toBeGreaterThanOrEqual(0.75);
+  expect(preferred[1].match).toBeLessThan(0.8);
+  expect(preferred[2].match).toBeGreaterThan(0.9);
+});
+
+test.each([{ maxResolution: "720p" }, { maxFileSizeGb: 1 }])(
+  "quality preferences use the same wider relevance group: %p",
+  async (preferences) => {
+    respond([
+      file("english", "My.Miracle.Man.2024.2160p.EN.mkv", "2000000000"),
+      file("czech", "My.Miracle.Men.2024.720p.CZ.mkv"),
+    ]);
+    const streams = await searchStreams(info, "token", preferences);
+    expect(streams.map((stream) => stream.ident)).toEqual(["czech", "english"]);
+  },
+);
+
+test("combined preferences produce consistent ordering regardless of API result order", async () => {
+  const files = {
+    a: file("english-low", "My.Miracle.Men.2024.720p.EN.mkv"),
+    b: file("large-czech", "The.Miracle.Men.2024.2160p.CZ.mkv", "2000000000"),
+    c: file("english-high", "Miracle.Men.2024.720p.EN.mkv"),
+  };
+  for (const order of ["abc", "acb", "bac", "bca", "cab", "cba"]) {
+    respond([...order].map((key) => files[key]));
+    const streams = await searchStreams(info, "token", {
+      preferredLanguage: "CZ",
+      maxResolution: "720p",
+      maxFileSizeGb: 1,
+    });
+    expect(streams.map((stream) => stream.ident)).toEqual([
+      "english-high",
+      "english-low",
+      "large-czech",
+    ]);
+  }
+});
+
 test("resolution and size preferences rank similar streams and retain fallbacks and unknown metadata", async () => {
   respond([
     file("boundary", "Miracle.Man.2024.1080p.CZ.mkv", "1250000000"),

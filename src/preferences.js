@@ -6,6 +6,7 @@ const RESOLUTION_OPTIONS = [
 ];
 const MIN_FILE_SIZE_GB = 0.1;
 const MAX_FILE_SIZE_GB = 1000;
+const RELEVANCE_GROUP_WIDTH = 0.25;
 const DEFAULT_PREFERENCES = Object.freeze({
   preferredLanguage: "any",
   maxResolution: null,
@@ -118,13 +119,14 @@ const hasPreferredAudio = (language, preferred) =>
   typeof language === "string" &&
   language.split("|").some((tag) => tag.trim().toUpperCase() === preferred);
 
+const sameRelevanceGroup = (a, b) =>
+  a.strongMatch === b.strongMatch &&
+  Math.floor(a.match / RELEVANCE_GROUP_WIDTH) ===
+    Math.floor(b.match / RELEVANCE_GROUP_WIDTH);
+
 function comparePreferredLanguage(a, b, preferences) {
   const { preferredLanguage } = preferences;
-  if (
-    preferredLanguage === "any" ||
-    a.strongMatch !== b.strongMatch ||
-    Math.floor(a.match * 10) !== Math.floor(b.match * 10)
-  ) {
+  if (preferredLanguage === "any" || !sameRelevanceGroup(a, b)) {
     return 0;
   }
   // Only promote audio within the same confidence and title-similarity bucket.
@@ -145,5 +147,6 @@ module.exports = {
   validatePreferences,
   serializePreferences,
   withinLimits,
+  sameRelevanceGroup,
   comparePreferredLanguage,
 };
