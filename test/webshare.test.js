@@ -105,7 +105,7 @@ test("long password can be salted", async () => {
   expect(salted).toEqual("643b35f611c8f38f4cb42fe39551f49e4ec60521");
 });
 
-describe("playback URL validation", () => {
+describe("playback link responses", () => {
   beforeEach(() => {
     jest.resetAllMocks();
     webshare.clearPlaybackUrlCache();
@@ -121,28 +121,22 @@ describe("playback URL validation", () => {
     },
   });
 
-  test.each([
-    undefined,
-    null,
-    "",
-    "   ",
-    "not-a-url",
-    "/relative/video.mp4",
-    "javascript:alert(1)",
-    "file:///tmp/video.mp4",
-    "ftp://example.com/video.mp4",
-  ])("rejects an unusable file_link response %p", async (link) => {
-    needle.mockResolvedValue(fileLinkResponse(link));
+  test.each([undefined, null, "", "   ", 42, {}])(
+    "requires a nonempty string in the file_link response: %p",
+    async (link) => {
+      needle.mockResolvedValue(fileLinkResponse(link));
 
-    await expect(webshare.getUrl("ident", "token")).rejects.toMatchObject({
-      code: "service_unavailable",
-    });
-  });
+      await expect(webshare.getUrl("ident", "token")).rejects.toMatchObject({
+        code: "service_unavailable",
+      });
+    },
+  );
 
   test.each([
     "https://example.com/video.mp4?signature=abc%2F123&expires=456",
     "http://example.com/video.mp4",
-  ])("preserves a valid HTTP(S) playback URL %s", async (link) => {
+    "not-a-url",
+  ])("passes Webshare's nonempty link through unchanged: %s", async (link) => {
     needle.mockResolvedValue(fileLinkResponse(link));
 
     await expect(webshare.getUrl("ident", "token")).resolves.toBe(link);

@@ -87,10 +87,10 @@ test("concurrent requests share one file_link lookup", async () => {
 test.each([
   xml({ status: "FATAL", code: "FILE_LINK_FATAL_1" }),
   xml({ status: "OK" }),
-  xml({ status: "OK", link: "javascript:alert(1)" }),
+  xml({ status: "OK", link: "   " }),
   { statusCode: 503 },
 ])(
-  "failed and invalid file_link responses are not cached: %p",
+  "failed and incomplete file_link responses are not cached: %p",
   async (response) => {
     needle
       .mockResolvedValueOnce(response)

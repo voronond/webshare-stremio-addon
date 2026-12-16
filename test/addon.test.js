@@ -49,7 +49,7 @@ describe("GET /getUrl/:ident", () => {
     expect(res.headers.expires).toBeUndefined();
   });
 
-  it("ends the response when the Webshare client rejects an invalid playback link", async () => {
+  it("ends the response when the Webshare client rejects a missing playback link", async () => {
     webshare.getUrl.mockRejectedValueOnce(
       new AddonError("service_unavailable"),
     );

@@ -66,6 +66,6 @@ Premium status does not determine whether a session is authenticated.
 
 Playback URLs are cached on the server for 10 minutes, separately for each file
 and token, with at most 500 entries. Concurrent lookups share one Webshare request;
-failed lookups and invalid URLs are not cached. Session validation runs before
+failed lookups and missing or empty links are not cached. Session validation runs before
 returning a cached link. Redirect responses remain private and uncacheable by
 browsers or shared HTTP caches.
