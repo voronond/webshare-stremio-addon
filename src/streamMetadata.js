@@ -13,8 +13,6 @@ const buildStreamMetadata = (item, { strongMatch } = {}) => {
   const name = [
     strongMatch === true ? "Webshare ✅" : "Webshare",
     parsedTitle.resolution,
-    item.language,
-    sizeLabel,
   ]
     .filter(Boolean)
     .join(" · ");

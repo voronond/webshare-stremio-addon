@@ -13,7 +13,7 @@ describe("stream presentation", () => {
   it("offers a compact choice while retaining filename, votes and playback hints", () => {
     const stream = buildStreamMetadata(item, { strongMatch: true });
 
-    expect(stream.name).toBe("Webshare ✅ · 1080p · CZ|EN · 2.1 GB");
+    expect(stream.name).toBe("Webshare ✅ · 1080p");
     expect(stream.description.split("\n")).toEqual([
       item.name,
       "🌐 CZ|EN (inferred from filename)",
@@ -37,7 +37,9 @@ describe("stream presentation", () => {
     (strongMatch, marked) => {
       const stream = buildStreamMetadata(item, { strongMatch });
 
-      expect(stream.name.includes("✅")).toBe(marked);
+      expect(stream.name).toBe(
+        marked ? "Webshare ✅ · 1080p" : "Webshare · 1080p",
+      );
     },
   );
 
@@ -48,9 +50,10 @@ describe("stream presentation", () => {
       size: "2000000000",
     });
 
-    expect(stream.name).toBe("Webshare · 2 GB");
+    expect(stream.name).toBe("Webshare");
     expect(stream.description).not.toMatch(/🌐|inferred|match|undefined|null/);
     expect(stream.description).toContain("Example.mkv");
+    expect(stream.description).toContain("💾 2 GB");
     expect(stream.behaviorHints.filename).toBe("Example.mkv");
   });
 
@@ -60,7 +63,7 @@ describe("stream presentation", () => {
       language: "CZ titulky|EN",
     });
 
-    expect(stream.name).toContain("CZ titulky|EN");
+    expect(stream.name).toBe("Webshare · 1080p");
     expect(stream.description).toContain(
       "🌐 CZ titulky|EN (inferred from filename)",
     );
@@ -81,7 +84,7 @@ describe("stream presentation", () => {
     (size) => {
       const stream = buildStreamMetadata({ ...item, size });
 
-      expect(stream.name).toBe("Webshare · 1080p · CZ|EN · Size unknown");
+      expect(stream.name).toBe("Webshare · 1080p");
       expect(stream.description).toContain("💾 Size unknown");
     },
   );

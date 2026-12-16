@@ -296,7 +296,7 @@ describe("Stream search handler", () => {
     expect(res.body.streams).toEqual([
       {
         ident: "123",
-        name: "Webshare · 1080p · CZ · 2 GB",
+        name: "Webshare · 1080p",
         description:
           "Example.1080p.CZ.mkv\n🌐 CZ (inferred from filename)\n👍 4 👎 1\n💾 2 GB",
         behaviorHints: {
