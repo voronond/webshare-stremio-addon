@@ -8,6 +8,7 @@ const webshareCodes = {
   LOGIN_FATAL_1: "invalid_credentials",
   LOGIN_FATAL_2: "account_restricted",
   LOGIN_FATAL_3: "account_restricted",
+  GET_USER_DATA_1: "auth_expired",
   FILE_INFO_FATAL_1: "file_missing",
   FILE_INFO_FATAL_2: "file_locked",
   FILE_INFO_FATAL_3: "file_private",

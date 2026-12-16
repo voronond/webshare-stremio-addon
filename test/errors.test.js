@@ -63,15 +63,18 @@ test.each([
 );
 
 test.each([
-  [() => webshare.login("user", "digest"), "invalid_credentials"],
-  [() => webshare.saltPassword("user", "password"), "invalid_credentials"],
-  [() => webshare.getUrl("id", "token"), "auth_expired"],
-  [() => webshare.search("title", "token"), "auth_expired"],
+  () => webshare.login("user", "digest"),
+  () => webshare.saltPassword("user", "password"),
+  () => webshare.getUrl("id", "token"),
+  () => webshare.search("title", "token"),
 ])(
-  "distinguishes an HTTP authentication rejection by operation",
-  async (invoke, code) => {
+  "does not infer Webshare session state from an undocumented HTTP 401",
+  async (invoke) => {
     needle.mockResolvedValue({ statusCode: 401 });
-    await expect(invoke()).rejects.toMatchObject({ code });
+    await expect(invoke()).rejects.toMatchObject({
+      code: "UPSTREAM_ERROR",
+      statusCode: 401,
+    });
   },
 );
 

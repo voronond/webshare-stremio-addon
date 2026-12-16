@@ -13,20 +13,6 @@ const ptt = require("parse-torrent-title");
 const { extractSeasonEpisode, extractLanguage } = require("./filenameParser");
 const { fileAvailability, isPlayableFile } = require("./fileAvailability");
 
-const webshareRequest = async (method, endpoint, data, options) => {
-  try {
-    return await request(method, endpoint, data, options);
-  } catch (error) {
-    if (error.statusCode === 401) {
-      throw new AddonError(
-        /\/(login|salt)\/$/.test(endpoint)
-          ? "invalid_credentials"
-          : "auth_expired",
-      );
-    }
-    throw error;
-  }
-};
 const headers = {
   "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
   accept: "text/xml; charset=UTF-8",
@@ -39,14 +25,9 @@ const search = async (query, token) => {
     limit: 100,
     wst: token,
   });
-  const resp = await webshareRequest(
-    "post",
-    "https://webshare.cz/api/search/",
-    data,
-    {
-      headers,
-    },
-  );
+  const resp = await request("post", "https://webshare.cz/api/search/", data, {
+    headers,
+  });
   const children = readWebshareResponse(resp);
   const files = children.filter((el) => el.name == "file");
 
@@ -80,7 +61,7 @@ const search = async (query, token) => {
 
 const webshare = {
   saltPassword: async (user, password) => {
-    const saltResp = await webshareRequest(
+    const saltResp = await request(
       "post",
       "https://webshare.cz/api/salt/",
       formencode({ username_or_email: user }),
@@ -95,22 +76,30 @@ const webshare = {
       password: saltedPassword,
       keep_logged_in: 1,
     });
-    const resp = await webshareRequest(
-      "post",
-      "https://webshare.cz/api/login/",
-      data,
-      {
-        headers,
-      },
-    );
+    const resp = await request("post", "https://webshare.cz/api/login/", data, {
+      headers,
+    });
     return requireValue(readWebshareResponse(resp), "token");
+  },
+
+  validateSession: async (token) => {
+    // The official web client clears authentication on GET_USER_DATA_1.
+    // https://webshare.cz/includes.php (ws.User.load)
+    const response = await request(
+      "post",
+      "https://webshare.cz/api/user_data/",
+      formencode({ wst: token, skip_vip_check: 0 }),
+      { headers },
+    );
+    requireValue(readWebshareResponse(response), "id");
+    return true;
   },
 
   search,
 
   getById: async (id, token) => {
     const data = formencode({ ident: id, wst: token });
-    const resp = await webshareRequest(
+    const resp = await request(
       "post",
       "https://webshare.cz/api/file_info/",
       data,
@@ -168,7 +157,7 @@ const webshare = {
       force_https: 1,
       wst: token,
     });
-    const resp = await webshareRequest(
+    const resp = await request(
       "post",
       "https://webshare.cz/api/file_link/",
       data,
