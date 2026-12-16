@@ -18,7 +18,7 @@ const buildStreamMetadata = (item, { strongMatch } = {}) => {
     .join(" · ");
   const details = [filename];
   if (item.language) {
-    details.push(`🌐 ${item.language} (inferred from filename)`);
+    details.push(`🌐 ${item.language}`);
   }
   details.push(`👍 ${item.posVotes ?? 0} 👎 ${item.negVotes ?? 0}`);
   details.push(`💾 ${sizeLabel}`);

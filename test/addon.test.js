@@ -297,8 +297,7 @@ describe("Stream search handler", () => {
       {
         ident: "123",
         name: "Webshare · 1080p",
-        description:
-          "Example.1080p.CZ.mkv\n🌐 CZ (inferred from filename)\n👍 4 👎 1\n💾 2 GB",
+        description: "Example.1080p.CZ.mkv\n🌐 CZ\n👍 4 👎 1\n💾 2 GB",
         behaviorHints: {
           filename: "Example.1080p.CZ.mkv",
           videoSize: 2000000000,

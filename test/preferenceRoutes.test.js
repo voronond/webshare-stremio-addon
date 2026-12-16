@@ -43,6 +43,9 @@ test("the manifest exposes supported string options and the setup has localized 
   expect(page.text).toContain("Vyšší rozlišení zůstanou jako náhradní možnost");
   expect(page.text).toContain("Větší soubory zůstanou jako náhradní možnost");
   const english = await request(app).get("/configure?lang=en").expect(200);
+  expect(english.text).toContain(
+    "Languages are inferred from filenames, not verified audio tracks.",
+  );
   expect(english.text).toContain("Preferred maximum resolution");
   expect(english.text).toContain(
     "Higher resolutions remain available as fallbacks",

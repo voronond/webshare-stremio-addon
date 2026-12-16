@@ -16,7 +16,7 @@ describe("stream presentation", () => {
     expect(stream.name).toBe("Webshare ✅ · 1080p");
     expect(stream.description.split("\n")).toEqual([
       item.name,
-      "🌐 CZ|EN (inferred from filename)",
+      "🌐 CZ|EN",
       "👍 12 👎 2",
       "💾 2.1 GB",
       "Likely title match (based on filename)",
@@ -64,9 +64,7 @@ describe("stream presentation", () => {
     });
 
     expect(stream.name).toBe("Webshare · 1080p");
-    expect(stream.description).toContain(
-      "🌐 CZ titulky|EN (inferred from filename)",
-    );
+    expect(stream.description.split("\n")[1]).toBe("🌐 CZ titulky|EN");
     expect(stream.name).not.toContain("CZ audio");
   });
 

@@ -109,7 +109,7 @@ describe("direct file search and playback", () => {
     expect(webshare.getById).toHaveBeenCalledWith(ident, token);
     expect(stream.name).toBe("Webshare · 1080p");
     expect(stream.description).toContain(playable.filename);
-    expect(stream.description).toContain("inferred from filename");
+    expect(stream.description).not.toContain("inferred from filename");
     expect(stream.description).toContain("🌐 CZ");
     expect(stream.description).toContain("💾 2 GB");
     expect(stream.description).not.toMatch(/title match|✅/);
