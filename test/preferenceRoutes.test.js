@@ -161,14 +161,16 @@ test.each(["tt123", "tmdb:123"])(
       .get(`/${config}/stream/movie/${encodeURIComponent(id)}.json`)
       .expect(200);
     expect(searchStreams).toHaveBeenCalledWith(info, "token", {
+      login: "user",
+      saltedPassword: "salted",
       preferredLanguage: "SK",
-      maxResolution: 720,
-      maxFileSizeGb: 2,
+      maxResolution: "720p",
+      maxFileSizeGb: "2",
     });
   },
 );
 
-test("normalizes malformed preferences in an old or externally edited installation", async () => {
+test("passes edited installation preferences to search for central normalization", async () => {
   const info = {
     name: "Movie",
     originalName: "Movie",
@@ -189,8 +191,10 @@ test("normalizes malformed preferences in an old or externally edited installati
   );
   await request(app).get(`/${config}/stream/movie/tt123.json`).expect(200);
   expect(searchStreams).toHaveBeenCalledWith(info, "token", {
-    preferredLanguage: "any",
-    maxResolution: null,
-    maxFileSizeGb: null,
+    login: "user",
+    saltedPassword: "salted",
+    preferredLanguage: ["CZ"],
+    maxResolution: "fake",
+    maxFileSizeGb: "Infinity",
   });
 });

@@ -20,7 +20,6 @@ const { getCopy } = require("./html/setupCopy");
 const {
   LANGUAGE_OPTIONS,
   RESOLUTION_OPTIONS,
-  normalizePreferences,
   validatePreferences,
   serializePreferences,
 } = require("./preferences");
@@ -112,7 +111,7 @@ builder.defineStreamHandler(async function (args) {
       const info = await findShowInfo(args.type, args.id);
       if (info) {
         const streams = await withToken(args.config || {}, (token) =>
-          searchStreams(info, token, normalizePreferences(args.config)),
+          searchStreams(info, token, args.config),
         );
 
         return { streams: streams };
@@ -137,7 +136,7 @@ builder.defineStreamHandler(async function (args) {
       const info = await findShowInfoInTmdb(args.type, id);
       if (info) {
         const streams = await withToken(args.config || {}, (token) =>
-          searchStreams(info, token, normalizePreferences(args.config)),
+          searchStreams(info, token, args.config),
         );
 
         return { streams: streams };
