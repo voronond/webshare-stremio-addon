@@ -39,6 +39,38 @@ test("search returns raw results from API", async () => {
   expect(results[0].negVotes).toBe("1");
 });
 
+test.each(["ident", "name", "size", "positive_votes", "negative_votes"])(
+  "search reports an incomplete file response when required %s is missing",
+  async (missing) => {
+    const fields = {
+      ident: "file",
+      name: "Example.2024.1080p.mkv",
+      size: "1000000000",
+      positive_votes: "5",
+      negative_votes: "0",
+    };
+    delete fields[missing];
+    needle.mockResolvedValue({
+      statusCode: 200,
+      body: {
+        children: [
+          { name: "status", value: "OK" },
+          {
+            name: "file",
+            children: Object.entries(fields).map(([name, value]) => ({
+              name,
+              value,
+            })),
+          },
+        ],
+      },
+    });
+    await expect(webshare.search("example", "token")).rejects.toMatchObject({
+      code: "service_unavailable",
+    });
+  },
+);
+
 test("password is salted properly", async () => {
   const mockResponse = {
     statusCode: 200,

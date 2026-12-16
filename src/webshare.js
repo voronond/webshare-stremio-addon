@@ -42,16 +42,12 @@ const search = async (query, token) => {
   return files
     .filter((el) => isPlayableFile(fileAvailability(el.children)))
     .map((el) => {
-      const ident = el.children.find((el) => el.name == "ident").value;
-      const size = el.children.find((el) => el.name == "size").value;
-      const posVotes = el.children.find(
-        (el) => el.name == "positive_votes",
-      ).value;
-      const negVotes = el.children.find(
-        (el) => el.name == "negative_votes",
-      ).value;
-      const name = el.children.find((el) => el.name == "name").value;
-      const img = el.children.find((el) => el.name == "img")?.value;
+      const ident = requireValue(el.children, "ident");
+      const size = requireValue(el.children, "size");
+      const posVotes = requireValue(el.children, "positive_votes");
+      const negVotes = requireValue(el.children, "negative_votes");
+      const name = requireValue(el.children, "name");
+      const img = valueOf(el.children, "img");
       return {
         ident,
         name,
