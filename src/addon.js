@@ -332,7 +332,6 @@ app.get("/getUrl/:ident", async (req, res) => {
     await validateToken(req.query.token);
     const ident = req.params.ident;
     const url = await webshare.getUrl(ident, req.query.token);
-    if (url === null) throw new AddonError("file_missing");
     res.set("Cache-Control", "private, no-store");
     res.redirect(url);
   } catch (error) {

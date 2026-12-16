@@ -62,8 +62,8 @@ describe("GET /getUrl/:ident", () => {
     expect(res.body.code).toBe("service_unavailable");
   });
 
-  it("returns 404 when no playback link is available", async () => {
-    webshare.getUrl.mockResolvedValueOnce(null);
+  it("returns 404 when Webshare reports a missing file", async () => {
+    webshare.getUrl.mockRejectedValueOnce(new AddonError("file_missing"));
     const res = await request(server)
       .get(`/getUrl/${ident}?token=${token}`)
       .expect(404);
