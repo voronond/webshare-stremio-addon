@@ -22,6 +22,11 @@ test.each([
     () => webshare.saltPassword("user", "password"),
   ],
   [
+    "LOGIN_FATAL_1",
+    "invalid_credentials",
+    () => webshare.login("user", "digest"),
+  ],
+  [
     "LOGIN_FATAL_2",
     "account_restricted",
     () => webshare.login("user", "digest"),
@@ -49,7 +54,7 @@ test.each([
     () => webshare.login("user", "digest"),
   ],
 ])(
-  "maps documented %s to %s without upstream message content",
+  "maps Webshare %s to %s without upstream message content",
   async (code, expectedCode, invoke) => {
     needle.mockResolvedValue(fatal(code));
     await expect(invoke()).rejects.toMatchObject({ code: expectedCode });

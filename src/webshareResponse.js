@@ -1,9 +1,11 @@
 const { AddonError } = require("./errors");
 
-// Match documented API codes, never upstream message text.
+// Match API error codes, including observed codes absent from the reference,
+// never upstream message text.
 // https://webshare.cz/apidoc/
 const webshareCodes = {
   SALT_FATAL_1: "invalid_credentials",
+  LOGIN_FATAL_1: "invalid_credentials",
   LOGIN_FATAL_2: "account_restricted",
   LOGIN_FATAL_3: "account_restricted",
   FILE_INFO_FATAL_1: "file_missing",
