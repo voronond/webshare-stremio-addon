@@ -46,3 +46,12 @@ See [Stremion Addon SDK](https://github.com/Stremio/stremio-addon-sdk) for more 
 
 Code is formatted with [Prettier](https://prettier.io/docs/install). Use `npm run format` to format
 the code or `npm run check-formatting` to check for any formatting issues.
+
+Session and metadata caches log aggregate summaries at most once per minute when
+accessed. Counts are cumulative for each cache instance: `hits` reuse a completed
+value, `misses` start a load, and `coalesced` requests share an existing load.
+`expirations` count expired entries encountered during lookup; `evictions` count
+entries removed at capacity, excluding explicit invalidations and clears.
+`size` is the number of resident entries (including pending loads and expired
+entries awaiting lookup or eviction), and `maxEntries` is the capacity. Summaries
+contain no cache keys, credentials, tokens, or cached values. Idle caches do not log.

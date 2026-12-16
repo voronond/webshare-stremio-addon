@@ -26,7 +26,11 @@ const credentialKey = (config) => {
 
 const createAuthClient = (
   client,
-  cache = createTTLCache({ ttl: TOKEN_TTL_MS, maxEntries: 200 }),
+  cache = createTTLCache({
+    name: "sessions",
+    ttl: TOKEN_TTL_MS,
+    maxEntries: 200,
+  }),
 ) => {
   const getToken = (config) =>
     cache.get(credentialKey(config), async () => {

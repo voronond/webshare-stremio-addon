@@ -6,7 +6,11 @@ try {
 const { request } = require("./request");
 const { AddonError } = require("./errors");
 const { createTTLCache } = require("./cache");
-const metadataCache = createTTLCache({ ttl: 5 * 60 * 1000, maxEntries: 500 });
+const metadataCache = createTTLCache({
+  name: "metadata",
+  ttl: 5 * 60 * 1000,
+  maxEntries: 500,
+});
 
 const getTmdbKey = async () => {
   const key = tmdbPrivateKey || (await require("freekeys")())?.tmdb_key;
