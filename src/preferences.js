@@ -8,7 +8,7 @@ const MIN_FILE_SIZE_GB = 0.1;
 const MAX_FILE_SIZE_GB = 1000;
 const RELEVANCE_GROUP_WIDTH = 0.25;
 const DEFAULT_PREFERENCES = Object.freeze({
-  preferredLanguage: "any",
+  preferredLanguage: null,
   maxResolution: null,
   maxFileSizeGb: null,
 });
@@ -43,9 +43,11 @@ function normalizePreferences(input) {
     ? Number.parseInt(values.maxResolution, 10)
     : values.maxResolution;
   return {
-    preferredLanguage: LANGUAGE_OPTIONS.includes(values.preferredLanguage)
-      ? values.preferredLanguage
-      : "any",
+    preferredLanguage:
+      values.preferredLanguage !== "any" &&
+      LANGUAGE_OPTIONS.includes(values.preferredLanguage)
+        ? values.preferredLanguage
+        : null,
     maxResolution: RESOLUTION_HEIGHTS.includes(resolution) ? resolution : null,
     maxFileSizeGb: Number.isFinite(size) ? size : null,
   };
@@ -126,7 +128,7 @@ const sameRelevanceGroup = (a, b) =>
 
 function comparePreferredLanguage(a, b, preferences) {
   const { preferredLanguage } = preferences;
-  if (preferredLanguage === "any" || !sameRelevanceGroup(a, b)) {
+  if (preferredLanguage === null || !sameRelevanceGroup(a, b)) {
     return 0;
   }
   // Only promote audio within the same confidence and title-similarity bucket.

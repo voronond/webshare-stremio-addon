@@ -45,6 +45,16 @@ describe("preference validation and compatibility", () => {
     ).toEqual({ preferredLanguage: "SK", maxFileSizeGb: 2 });
   });
 
+  test.each([undefined, null, "any", "", "DE", ["CZ"]])(
+    "represents no supported language preference %p as null internally",
+    (preferredLanguage) => {
+      const normalized = normalizePreferences({ preferredLanguage });
+      expect(normalized.preferredLanguage).toBeNull();
+      expect(normalizePreferences(normalized)).toEqual(normalized);
+      expect(serializePreferences({ preferredLanguage })).toEqual({});
+    },
+  );
+
   test.each([720, 1080, 2160])(
     "normalizes resolution %s once and preserves its config label",
     (height) => {
@@ -321,6 +331,9 @@ describe("preferred inferred audio within relevance groups", () => {
   });
 
   test("no preference preserves the existing comparator", () => {
+    expect(
+      comparePreferredLanguage(czech, english, { preferredLanguage: null }),
+    ).toBe(0);
     expect(comparePreferredLanguage(czech, english, {})).toBe(0);
   });
 });
