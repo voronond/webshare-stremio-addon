@@ -2,6 +2,7 @@ const {
   createAuthClient,
   credentialKey,
   TOKEN_TTL_MS,
+  SESSION_CHECK_TTL_MS,
 } = require("../src/auth");
 const { createTTLCache } = require("../src/cache");
 const { AddonError } = require("../src/errors");
@@ -12,6 +13,7 @@ beforeEach(() => {
   client = {
     login: jest.fn().mockResolvedValue("token"),
     saltPassword: jest.fn().mockResolvedValue("salted"),
+    validateSession: jest.fn().mockResolvedValue(true),
   };
 });
 
@@ -120,3 +122,117 @@ test("concurrent expired responses share a refresh and do not evict a newer toke
   expect(await auth.getToken(account)).toBe("new");
   expect(client.login).toHaveBeenCalledTimes(2);
 });
+
+test("checks reused tokens again after the short validation lifetime", async () => {
+  let now = 0;
+  const auth = createAuthClient(
+    client,
+    createTTLCache({ ttl: TOKEN_TTL_MS, maxEntries: 2, now: () => now }),
+    createTTLCache({
+      ttl: SESSION_CHECK_TTL_MS,
+      maxEntries: 2,
+      now: () => now,
+    }),
+  );
+  const action = jest.fn().mockResolvedValue("results");
+  await Promise.all([
+    auth.withToken(account, action),
+    auth.withToken(account, action),
+  ]);
+  expect(client.validateSession).toHaveBeenCalledTimes(1);
+  now = SESSION_CHECK_TTL_MS - 1;
+  await auth.withToken(account, action);
+  expect(client.validateSession).toHaveBeenCalledTimes(1);
+  now = SESSION_CHECK_TTL_MS;
+  await auth.withToken(account, action);
+  expect(client.validateSession).toHaveBeenCalledTimes(2);
+  expect(client.login).toHaveBeenCalledTimes(1);
+});
+
+test("invalid session checks refresh once before running the operation", async () => {
+  client.login.mockResolvedValueOnce("old").mockResolvedValueOnce("new");
+  client.validateSession.mockRejectedValueOnce(new AddonError("auth_expired"));
+  const auth = createAuthClient(client);
+  const action = jest.fn().mockResolvedValue("results");
+  await expect(auth.withToken(account, action)).resolves.toBe("results");
+  expect(client.validateSession.mock.calls).toEqual([["old"], ["new"]]);
+  expect(action.mock.calls).toEqual([["new"]]);
+  expect(client.login).toHaveBeenCalledTimes(2);
+});
+
+test("concurrent denied session checks share one refresh and validate the new token once", async () => {
+  client.login.mockResolvedValueOnce("old").mockResolvedValueOnce("new");
+  client.validateSession.mockImplementation(async (token) => {
+    if (token === "old") throw new AddonError("auth_expired");
+    return true;
+  });
+  const auth = createAuthClient(client);
+  const action = jest.fn().mockResolvedValue("results");
+  await expect(
+    Promise.all([
+      auth.withToken(account, action),
+      auth.withToken(account, action),
+    ]),
+  ).resolves.toEqual(["results", "results"]);
+  expect(client.login).toHaveBeenCalledTimes(2);
+  expect(client.validateSession.mock.calls).toEqual([["old"], ["new"]]);
+  expect(action.mock.calls).toEqual([["new"], ["new"]]);
+});
+
+test("invalid refreshed sessions are discarded without running the operation", async () => {
+  client.login
+    .mockResolvedValueOnce("old")
+    .mockResolvedValueOnce("new")
+    .mockResolvedValueOnce("later");
+  client.validateSession.mockRejectedValue(new AddonError("auth_expired"));
+  const auth = createAuthClient(client);
+  const action = jest.fn();
+  await expect(auth.withToken(account, action)).rejects.toMatchObject({
+    code: "auth_expired",
+  });
+  expect(action).not.toHaveBeenCalled();
+  expect(client.login).toHaveBeenCalledTimes(2);
+  expect(await auth.getToken(account)).toBe("later");
+});
+
+test("a failed validation request does not invalidate authentication or run an operation", async () => {
+  client.validateSession.mockRejectedValueOnce(
+    new AddonError("service_unavailable"),
+  );
+  const auth = createAuthClient(client);
+  const action = jest.fn();
+  await expect(auth.withToken(account, action)).rejects.toMatchObject({
+    code: "service_unavailable",
+  });
+  expect(action).not.toHaveBeenCalled();
+  expect(await auth.getToken(account)).toBe("token");
+  expect(client.login).toHaveBeenCalledTimes(1);
+  await auth.withToken(account, action);
+  expect(client.validateSession).toHaveBeenCalledTimes(2);
+  expect(action).toHaveBeenCalledTimes(1);
+});
+
+test("validation is isolated by token and clearing authentication also clears validation", async () => {
+  const auth = createAuthClient(client);
+  await auth.validateToken("alice-token");
+  await auth.validateToken("bob-token");
+  await auth.validateToken("alice-token");
+  expect(client.validateSession.mock.calls).toEqual([
+    ["alice-token"],
+    ["bob-token"],
+  ]);
+  auth.clear();
+  await auth.validateToken("alice-token");
+  expect(client.validateSession).toHaveBeenCalledTimes(3);
+});
+
+test.each([undefined, null, "", "  ", [], ["token"], {}])(
+  "rejects malformed or missing session tokens %p without an API call",
+  async (token) => {
+    const auth = createAuthClient(client);
+    await expect(auth.validateToken(token)).rejects.toMatchObject({
+      code: "auth_expired",
+    });
+    expect(client.validateSession).not.toHaveBeenCalled();
+  },
+);

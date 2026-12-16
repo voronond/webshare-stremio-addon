@@ -55,3 +55,11 @@ entries removed at capacity, excluding explicit invalidations and clears.
 `size` is the number of resident entries (including pending loads and expired
 entries awaiting lookup or eviction), and `maxEntries` is the capacity. Summaries
 contain no cache keys, credentials, tokens, or cached values. Idle caches do not log.
+
+Authentication is checked through Webshare's `user_data` endpoint, following its
+web client. An access-denied response discards the cached session and retries login
+once when saved credentials are available. Playback requests carry only a token,
+so a rejected token shows the reconnect message. Successful checks are shared for
+30 seconds in a bounded cache; revocation may take up to that long to be noticed.
+Only the validation result is cached, without storing returned account details.
+Premium status does not determine whether a session is authenticated.

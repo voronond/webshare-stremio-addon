@@ -2,7 +2,7 @@ const pkg = require("../package.json");
 const { addonBuilder, getRouter } = require("stremio-addon-sdk");
 const webshare = require("./webshare");
 const { searchStreams } = require("./streams");
-const { withToken } = require("./auth");
+const { withToken, validateToken } = require("./auth");
 const { findShowInfo, findShowInfoInTmdb } = require("./meta");
 const express = require("express");
 const path = require("path");
@@ -329,6 +329,7 @@ app.post("/configure", async (req, res) => {
 // Custom getUrl endpoint
 app.get("/getUrl/:ident", async (req, res) => {
   try {
+    await validateToken(req.query.token);
     const ident = req.params.ident;
     const url = await webshare.getUrl(ident, req.query.token);
     if (url === null) throw new AddonError("file_missing");

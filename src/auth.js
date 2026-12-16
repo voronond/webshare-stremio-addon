@@ -4,6 +4,7 @@ const { createTTLCache } = require("./cache");
 const { AddonError, classifyError } = require("./errors");
 
 const TOKEN_TTL_MS = 10 * 60 * 1000;
+const SESSION_CHECK_TTL_MS = 30 * 1000;
 const credentialKey = (config) => {
   const salted =
     typeof config.saltedPassword === "string" && config.saltedPassword;
@@ -31,6 +32,11 @@ const createAuthClient = (
     ttl: TOKEN_TTL_MS,
     maxEntries: 200,
   }),
+  sessionChecks = createTTLCache({
+    name: "session-validation",
+    ttl: SESSION_CHECK_TTL_MS,
+    maxEntries: 200,
+  }),
 ) => {
   const getToken = (config) =>
     cache.get(credentialKey(config), async () => {
@@ -44,26 +50,48 @@ const createAuthClient = (
       return token;
     });
 
+  const validateToken = async (token) => {
+    if (typeof token !== "string" || !token.trim()) {
+      throw new AddonError("auth_expired");
+    }
+    return sessionChecks.get(token, () => client.validateSession(token));
+  };
+
+  const invalidateToken = (key, token) => {
+    cache.invalidate(key, token);
+    sessionChecks.invalidate(token);
+  };
+
   const withToken = async (config, action) => {
     const key = credentialKey(config);
     let token = await getToken(config);
     try {
+      await validateToken(token);
       return await action(token);
     } catch (error) {
       if (classifyError(error).code !== "auth_expired") throw error;
-      cache.invalidate(key, token);
+      invalidateToken(key, token);
     }
     token = await getToken(config);
     try {
+      await validateToken(token);
       return await action(token);
     } catch (error) {
       if (classifyError(error).code === "auth_expired")
-        cache.invalidate(key, token);
+        invalidateToken(key, token);
       throw error;
     }
   };
 
-  return { getToken, withToken, clear: cache.clear };
+  return {
+    getToken,
+    withToken,
+    validateToken,
+    clear: () => {
+      cache.clear();
+      sessionChecks.clear();
+    },
+  };
 };
 
 const auth = createAuthClient(webshare);
@@ -73,4 +101,5 @@ module.exports = {
   createAuthClient,
   credentialKey,
   TOKEN_TTL_MS,
+  SESSION_CHECK_TTL_MS,
 };
